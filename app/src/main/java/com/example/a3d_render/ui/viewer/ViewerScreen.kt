@@ -150,6 +150,7 @@ import io.github.sceneview.rememberEnvironmentLoader
 import io.github.sceneview.rememberFillLightNode
 import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberModelLoader
+import io.github.sceneview.rememberRenderer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -190,6 +191,14 @@ fun ViewerScreen(
     val materialLoader = rememberMaterialLoader(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
     val cameraNode = rememberCameraNode(engine)
+    // The surface is translucent with no skybox, so nothing else clears the color buffer:
+    // without this, previous frames stay visible and the model appears repeated as it moves.
+    val renderer = rememberRenderer(engine).apply {
+        clearOptions = clearOptions.apply {
+            clear = true
+            clearColor = floatArrayOf(0f, 0f, 0f, 0f)
+        }
+    }
     var loadAttempt by remember { mutableIntStateOf(0) }
 
     val environment = rememberEnvironment(environmentLoader, isOpaque = false) {
@@ -279,6 +288,7 @@ fun ViewerScreen(
             environmentLoader = environmentLoader,
             environment = environment,
             renderQuality = if (isHdMode) RenderQuality.Default else RenderQuality.Performance,
+            renderer = renderer,
             fillLightNode = fillLightNode,
             cameraNode = cameraNode,
             cameraManipulator = cameraController,
